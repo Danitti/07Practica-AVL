@@ -181,31 +181,6 @@ def insertar(raiz: Nodo, clave):
 
 
 # ------------------------------------------------------------ ampliacion
-
-def es_bst(raiz: Nodo):
-    if (raiz is None):
-        return True
-    
-    pila = [raiz.clave]
-    nodo_actual = raiz
-    while len(pila) != 0:
-        if nodo_actual is None:
-            nodo_actual = pila.pop()
-            nodo_actual = nodo_actual.der
-                
-        
-        else:
-            for valor in pila:
-                if nodo_actual.clave >= valor:
-                    return False
-            
-            pila.append(nodo_actual.clave)
-            nodo_actual = nodo_actual.izq
-            
-    return True
-        
-        
-            
         
         
 
@@ -213,26 +188,41 @@ def es_avl(raiz: Nodo):
     """True si el arbol es un BST (claves estrictamente crecientes en inorden)
     y TODOS sus nodos tienen factor de equilibrio -1, 0 o 1. No se fia del
     campo altura: lo calcula. Un solo recorrido.
-    Coste: tiempo O(n), memoria extra O(?)."""
+    Coste: tiempo O(n), memoria extra O(n)."""
     
-    if raiz is None:
-        return True
+
+    return _es_avl(raiz, None, None)[0]
     
-    actualizar_altura(raiz)
+    
+def _es_avl(nodo: Nodo, limite_inferior, limite_superior):
+    if nodo is None:
+        return True, -1
         
-    if (raiz.izq is None and raiz.der is None):
-        return True
         
-    if not es_bst(raiz):
-        return False
+
+    if limite_inferior is not None:
+        if nodo.clave <= limite_inferior:
+            return False, -1
+    if limite_superior is not None:
+        if nodo.clave >= limite_superior:
+            return False, -1
+    
+    if (nodo.izq is not None and nodo.izq.clave >= nodo.clave):
+        return False, -1
+    
+    if (nodo.der is not None and nodo.der.clave <= nodo.clave):
+        return False, -1
     
     
-    
-    actualizar_altura(raiz)
-    factor_raiz = factor_equilibrio(raiz)
+    factor_raiz = factor_equilibrio(nodo)
     if factor_raiz >= 2 or factor_raiz <= -2:
-        return False
+        return False, -1
     
-    return es_avl(raiz.izq) and es_avl(raiz.der)
+    izq_valido, altura_izq =  _es_avl(nodo.izq, limite_inferior, nodo.clave)
+    der_valido, altura_der = _es_avl(nodo.der, nodo.clave, limite_superior)
     
+    valido = izq_valido and der_valido and abs(altura_izq - altura_der) <= 1
     
+    altura_actual = 1 + max(altura_izq, altura_der)
+    
+    return valido, altura_actual
